@@ -142,6 +142,9 @@
   .urlrow.base b { color: #f1f2f6; font-weight: 500; }
   .urlrow.flash { animation: flash 1.4s ease-out; }
   @keyframes flash { 0% { background: rgba(229,200,138,.38); } 100% { background: transparent; } }
+  .toast { position: fixed; right: 16px; bottom: 16px; background: var(--ink); color: #fff; padding: 10px 14px; border-radius: 10px; display: flex; gap: 12px; align-items: center; z-index: 10; box-shadow: 0 8px 28px rgba(20,21,28,.3); }
+  .toast[hidden] { display: none; }
+  .toast button { border: 1px solid #fff; background: transparent; color: #fff; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
   .hint { margin-top: 10px; color: var(--muted); font-size: 12.5px; }
   @media (prefers-reduced-motion: reduce) {
     .urlrow.flash, .status[data-s="loading"] .dot { animation: none; }
@@ -189,14 +192,14 @@
 
     <details>
       <summary>Entrega y configuración</summary>
-      <label class="toggle small"><input type="checkbox" id="noCache"> Evitar caché (añade &amp;cb=… único en cada carga)</label>
+      <label class="toggle small"><input type="checkbox" id="noCache" checked> Evitar caché de la plantilla (añade &amp;cb=…, un valor nuevo por cada carga de la página)</label>
       <div class="field"><label for="qlt">qlt</label>
-        <div class="range"><input type="range" id="qlt" min="10" max="100" step="5" value="80"><output id="qltOut">80</output></div></div>
+        <div class="range"><input type="range" id="qlt" min="10" max="100" step="5" value="70"><output id="qltOut">70</output></div></div>
       <div class="field"><label for="fmt">fmt</label>
         <select id="fmt">
-          <option value="png-alpha">png-alpha (transparencia)</option>
-          <option value="jpeg">jpeg</option>
-          <option value="webp-alpha">webp-alpha</option>
+          <option value="webp-alpha" selected>webp-alpha (liviano, recomendado)</option>
+          <option value="jpeg">jpeg (liviano, sin transparencia)</option>
+          <option value="png-alpha">png-alpha (sin pérdida, pesado)</option>
         </select></div>
       <div class="field"><label for="host">host</label><input type="text" id="host" value="s7d1.scene7.com"></div>
       <div class="field"><label for="company">company</label><input type="text" id="company" value="DenisFlosiDM"></div>
@@ -220,9 +223,11 @@
       <div class="urlhead"><span id="urlTitle">URL generada</span><span>lo que cambia se resalta</span></div>
       <div id="urlRows"></div>
     </div>
-    <p class="hint">La URL es la única fuente de la imagen: no hay archivos exportados, cada combinación se renderiza bajo demanda. <span style="opacity:.6">Versión 2 dic 2026 · c</span></p>
+    <p class="hint">La URL es la única fuente de la imagen: no hay archivos exportados, cada combinación se renderiza bajo demanda. <span style="opacity:.6">Versión 2 dic 2026 · e</span></p>
   </main>
 </div>
+
+<div class="toast" id="newVer" hidden role="status">Hay una versión nueva de esta página. <button type="button" id="reloadBtn">Actualizar</button></div>
 
 <script>
 (function () {
@@ -271,8 +276,8 @@
     texts: Object.assign({}, PRESETS[0].t),
     product: PRESETS[0].p,
     background: PRESETS[0].b,
-    qlt: 80,
-    fmt: 'png-alpha',
+    qlt: 70,
+    fmt: 'webp-alpha',
     advScope: 'fondo',
     adj: { fondo: { b: 0, c: 0, bl: 0 }, producto: { b: 0, c: 0, bl: 0 }, global: { b: 0, c: 0, bl: 0 } }
   };
@@ -287,6 +292,7 @@
     { name: 'Alto contraste', v: { b: 0, c: 40, bl: 0 } },
     { name: 'Desenfocado', v: { b: 0, c: 0, bl: 8 } }
   ];
+  var APP_VERSION = '2026-12-02-e';
   var inited = false;
   var cbVal = Date.now();
 
@@ -485,7 +491,7 @@
     return (n / 1024).toFixed(1) + ' KB';
   }
 
-  function loadShot(t, mySeq, done) {
+  function loadShot(t, mySeq, done, retried) {
     var fig = $('stage').querySelector('[data-key="' + t.key + '"]');
     if (!fig) return done(false);
     var frame = fig.querySelector('.frame'), img = fig.querySelector('img'), cap = fig.querySelector('figcaption');
@@ -510,6 +516,12 @@
     };
     probe.onerror = function () {
       if (mySeq !== seq) return;
+      if (!retried && $('noCache').checked) {
+        // the server may not accept the extra cb parameter: retry once without it
+        $('noCache').checked = false;
+        renderUrlPanel();
+        return loadShot(t, mySeq, done, true);
+      }
       frame.classList.remove('busy');
       img.style.display = 'none';
       var e = fig.querySelector('.err');
@@ -547,7 +559,6 @@
   function refresh() {
     var list = state.compare ? TEMPLATES : [tplByKey(state.tpl)];
     var mySeq = ++seq;
-    cbVal = Date.now();
     renderUrlPanel();
     // also keep prevParams of other templates fresh so switching tabs doesn't flash everything
     prevParams = {};
@@ -616,7 +627,7 @@
   }
 
   /* ---------- Events ---------- */
-  $('noCache').addEventListener('change', refresh);
+  $('noCache').addEventListener('change', function (e) { if (e.target.checked) cbVal = Date.now(); refresh(); });
   function currentUrl() {
     return urlFor(tplByKey(state.tpl));
   }
@@ -661,6 +672,18 @@
   syncInputs();
   refresh();
   inited = true;
+
+  // Tell the presenter when the published HTML is newer than the cached copy in this browser
+  $('reloadBtn').addEventListener('click', function () { location.reload(); });
+  if (location.protocol.indexOf('http') === 0 && window.fetch) {
+    fetch(location.pathname, { cache: 'no-cache' })
+      .then(function (r) { return r.text(); })
+      .then(function (txt) {
+        var m = txt.match(/APP_VERSION = '([^']+)'/);
+        if (m && m[1] !== APP_VERSION) $('newVer').hidden = false;
+      })
+      .catch(function () {});
+  }
 })();
 </script>
 </body>
