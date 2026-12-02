@@ -189,12 +189,6 @@
 
     <details>
       <summary>Entrega y configuración</summary>
-      <div class="field"><label for="encIs">is{ }</label>
-        <select id="encIs">
-          <option value="amp">Solo & como %26 (recomendado)</option>
-          <option value="raw">Sin codificar</option>
-          <option value="full">Codificación completa</option>
-        </select></div>
       <label class="toggle small"><input type="checkbox" id="noCache"> Evitar caché (añade &amp;cb=… único en cada carga)</label>
       <div class="field"><label for="qlt">qlt</label>
         <div class="range"><input type="range" id="qlt" min="10" max="100" step="5" value="80"><output id="qltOut">80</output></div></div>
@@ -226,7 +220,7 @@
       <div class="urlhead"><span id="urlTitle">URL generada</span><span>lo que cambia se resalta</span></div>
       <div id="urlRows"></div>
     </div>
-    <p class="hint">La URL es la única fuente de la imagen: no hay archivos exportados, cada combinación se renderiza bajo demanda. <span style="opacity:.6">Versión 2 dic 2026 · b</span></p>
+    <p class="hint">La URL es la única fuente de la imagen: no hay archivos exportados, cada combinación se renderiza bajo demanda. <span style="opacity:.6">Versión 2 dic 2026 · c</span></p>
   </main>
 </div>
 
@@ -344,12 +338,7 @@
   }
   function enc(v) {
     // is{...} values (asset + ops) stay readable unless the encode toggle is on
-    if (v.indexOf('is{') === 0) {
-      var mode = $('encIs').value;
-      if (mode === 'full') return encodeURIComponent(v);
-      if (mode === 'amp') return v.replace(/&/g, '%26').replace(/ /g, '%20');
-      return v.replace(/ /g, '%20');
-    }
+    if (v.indexOf('is{') === 0) return v.replace(/&/g, '%26').replace(/ /g, '%20');
     // keep "/" readable in asset paths, encode everything else
     return encodeURIComponent(v).replace(/%2F/g, '/');
   }
@@ -490,6 +479,12 @@
     }
   }
 
+  function fmtBytes(n) {
+    if (n >= 1048576) return (n / 1048576).toFixed(2) + ' MB';
+    if (n >= 102400) return Math.round(n / 1024) + ' KB';
+    return (n / 1024).toFixed(1) + ' KB';
+  }
+
   function loadShot(t, mySeq, done) {
     var fig = $('stage').querySelector('[data-key="' + t.key + '"]');
     if (!fig) return done(false);
@@ -498,6 +493,7 @@
     fig.dataset.url = url;
     frame.classList.add('busy');
     var t0 = performance.now();
+    var bytes = null, objUrl = null;
     var probe = new Image();
     probe.onload = function () {
       if (mySeq !== seq) return;
@@ -505,9 +501,11 @@
       var old = fig.querySelector('.err'); if (old) { old.remove(); img.style.display = ''; }
       img.dataset.nw = probe.naturalWidth; img.dataset.nh = probe.naturalHeight;
       fitImg(img);
-      img.src = url;
+      if (fig._obj && fig._obj !== objUrl) URL.revokeObjectURL(fig._obj);
+      fig._obj = objUrl;
+      img.src = objUrl || url;
       frame.classList.remove('busy');
-      cap.textContent = t.label + ' · ' + probe.naturalWidth + ' × ' + probe.naturalHeight + ' px · ' + ms + ' ms';
+      cap.textContent = t.label + ' · ' + probe.naturalWidth + ' × ' + probe.naturalHeight + ' px · ' + (bytes !== null ? fmtBytes(bytes) + ' · ' : '') + ms + ' ms';
       done(true, ms);
     };
     probe.onerror = function () {
@@ -520,7 +518,15 @@
       cap.textContent = t.label + ' · error';
       done(false);
     };
-    probe.src = url;
+    if (window.fetch) {
+      fetch(url, { mode: 'cors' })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.blob(); })
+        .then(function (b) {
+          if (mySeq !== seq) return;
+          bytes = b.size; objUrl = URL.createObjectURL(b); probe.src = objUrl;
+        })
+        .catch(function () { if (mySeq === seq) probe.src = url; });
+    } else { probe.src = url; }
   }
 
   // Size every preview from its natural aspect ratio so frame and image always match
@@ -610,7 +616,6 @@
   }
 
   /* ---------- Events ---------- */
-  $('encIs').addEventListener('change', refresh);
   $('noCache').addEventListener('change', refresh);
   function currentUrl() {
     return urlFor(tplByKey(state.tpl));
