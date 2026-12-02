@@ -121,16 +121,14 @@
   }
   .shot { margin: 0; text-align: center; max-width: 100%; }
   .shot .frame { position: relative; display: inline-block; box-shadow: 0 8px 28px rgba(20,21,28,.16); background: #fff; line-height: 0; }
-  .shot img { display: block; width: auto; height: auto; max-width: 100%; transition: opacity .15s; }
+  .shot img { display: block; transition: opacity .15s; }
   .shot .frame.busy img { opacity: .55; }
   .shot .bar { position: absolute; left: 0; top: 0; height: 3px; background: var(--brass); width: 0; transition: width .6s ease-out; }
   .shot .frame.busy .bar { width: 85%; }
   .shot figcaption { margin-top: 10px; font-family: var(--mono); font-size: 12px; color: var(--muted); line-height: 1.4; }
   .shot .err { padding: 40px 20px; line-height: 1.4; color: var(--err); font-size: 13px; background: #fff; max-width: 360px; }
   /* sizes: single mode large, compare mode smaller */
-  .single .shot img { max-width: min(760px, 100%); max-height: 68vh; }
-  .compare .shot img { max-width: 360px; max-height: 46vh; }
-  .compare .shot { flex: 0 1 auto; }
+      .compare .shot { flex: 0 1 auto; }
 
   .urlbox { margin-top: 20px; background: var(--code-bg); color: var(--code-ink); border-radius: 12px; padding: 16px 18px; font-family: var(--mono); font-size: 12.5px; line-height: 1.75; overflow-x: auto; }
   .urlhead { display: flex; justify-content: space-between; color: var(--code-dim); margin-bottom: 6px; font-size: 11.5px; font-family: var(--sans); }
@@ -505,6 +503,8 @@
       if (mySeq !== seq) return;
       var ms = Math.round(performance.now() - t0);
       var old = fig.querySelector('.err'); if (old) { old.remove(); img.style.display = ''; }
+      img.dataset.nw = probe.naturalWidth; img.dataset.nh = probe.naturalHeight;
+      fitImg(img);
       img.src = url;
       frame.classList.remove('busy');
       cap.textContent = t.label + ' · ' + probe.naturalWidth + ' × ' + probe.naturalHeight + ' px · ' + ms + ' ms';
@@ -522,6 +522,21 @@
     };
     probe.src = url;
   }
+
+  // Size every preview from its natural aspect ratio so frame and image always match
+  function fitImg(img) {
+    var nw = +img.dataset.nw, nh = +img.dataset.nh;
+    if (!nw || !nh) return;
+    var stageW = $('stage').clientWidth - 48;
+    var maxW = state.compare ? 360 : Math.min(760, stageW);
+    var maxH = window.innerHeight * (state.compare ? 0.46 : 0.68);
+    var k = Math.min(maxW / nw, maxH / nh, 1);
+    img.style.width = Math.round(nw * k) + 'px';
+    img.style.height = Math.round(nh * k) + 'px';
+  }
+  window.addEventListener('resize', function () {
+    Array.prototype.forEach.call(document.querySelectorAll('#stage img'), fitImg);
+  });
 
   function refresh() {
     var list = state.compare ? TEMPLATES : [tplByKey(state.tpl)];
