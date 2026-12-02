@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EPH · Maqueta de sitio y app (demo)</title>
+<style>
+  :root {
+    --ink: #14110f;
+    --muted: #6f6a64;
+    --line: #e4e1dc;
+    --soft: #f5f3ef;
+    --gold: #b08d3c;
+    --serif: Georgia, "Times New Roman", serif;
+    --sans: "Avenir Next", "Helvetica Neue", "Segoe UI", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font-family: var(--sans); color: var(--ink); background: #fff; font-size: 14px; line-height: 1.45; }
+  button, input, select { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  a { color: inherit; text-decoration: none; }
+
+  /* ---------- Demo bar (outside of the mock) ---------- */
+  .demobar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 12px; padding: 8px 20px; background: #eceae5; border-bottom: 1px solid var(--line); }
+  .demobar .seg { display: inline-flex; border: 1px solid #cfcbc3; border-radius: 8px; overflow: hidden; background: #fff; }
+  .demobar .seg button { border: 0; background: #fff; padding: 7px 16px; cursor: pointer; }
+  .demobar .seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  .demobar .note { color: var(--muted); font-size: 12.5px; }
+  .demobar .sp { flex: 1; }
+  .demobar .back { font-size: 12.5px; text-decoration: underline; color: var(--muted); }
+  .demobar .back:hover { color: var(--ink); }
+  .btn { border: 1px solid var(--ink); background: var(--ink); color: #fff; border-radius: 8px; padding: 7px 14px; cursor: pointer; }
+
+  /* ---------- Site mock ---------- */
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+  .promo { background: #000; color: #fff; text-align: center; font-size: 12.5px; padding: 7px 10px; }
+  .util { display: flex; justify-content: center; gap: 28px; font-size: 11px; color: var(--muted); padding: 7px 0; border-bottom: 1px solid var(--line); }
+  .head { display: grid; grid-template-columns: 1fr minmax(280px, 460px) 1fr; align-items: center; gap: 20px; padding: 14px 20px; max-width: 1240px; margin: 0 auto; }
+  .wordmark { font-family: var(--serif); font-style: italic; font-size: 24px; letter-spacing: -.01em; }
+  .search { border: 1px solid var(--line); background: #fafaf8; padding: 9px 14px; color: var(--muted); text-align: center; border-radius: 2px; }
+  .head .r { display: flex; justify-content: flex-end; gap: 18px; font-size: 12.5px; }
+  .nav { border-top: 1px solid var(--line); border-bottom: 1px solid var(--gold); }
+  .nav ul { list-style: none; margin: 0 auto; padding: 0 20px; max-width: 1240px; display: flex; gap: 6px; overflow-x: auto; }
+  .nav li { padding: 9px 12px; font-size: 12.5px; white-space: nowrap; }
+  .nav li.on { background: #f3cf4a; font-weight: 600; }
+
+  .slot { display: block; width: 100%; background: var(--soft); }
+  .slot.wide { aspect-ratio: 1200 / 628; }
+  .slot.sq { aspect-ratio: 1 / 1; }
+  .slot.tall { aspect-ratio: 960 / 1200; }
+  .slot { transition: opacity .2s; }
+  .slot.loading { opacity: .5; }
+  .hero { margin-top: 18px; }
+
+  .cats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 24px; }
+  .cat { text-align: center; font-size: 13px; }
+  .cat .t { background: var(--soft); aspect-ratio: 1; display: flex; align-items: center; justify-content: center; margin-bottom: 8px; overflow: hidden; }
+  .cat img { max-width: 78%; max-height: 78%; object-fit: contain; }
+
+  h2.sec { font-family: var(--serif); font-style: italic; font-weight: 400; font-size: 22px; margin: 36px 0 2px; }
+  .sub { color: var(--muted); font-size: 12.5px; margin: 0 0 14px; }
+  .trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+  .trio figcaption { margin-top: 8px; font-size: 13.5px; }
+  .trio figcaption span { display: block; color: var(--muted); font-size: 12px; }
+  figure { margin: 0; }
+
+  .getapp { margin: 40px 0 0; background: #000; color: #fff; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 28px 36px; }
+  .getapp h3 { margin: 0 0 4px; font-size: 20px; font-weight: 600; }
+  .getapp p { margin: 0; color: #c9c5be; }
+  .getapp button { border: 1px solid #fff; background: transparent; color: #fff; padding: 10px 18px; cursor: pointer; }
+  footer.mock { margin: 40px 0 0; padding: 22px 0 36px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+
+  /* ---------- App mock ---------- */
+  .appstage { display: flex; justify-content: center; align-items: flex-start; gap: 48px; padding: 36px 20px 20px; flex-wrap: wrap; }
+  .side { max-width: 300px; padding-top: 40px; }
+  .side h2 { font-size: 20px; margin: 0 0 8px; font-weight: 600; }
+  .side p { color: var(--muted); margin: 0 0 10px; }
+  .phone { width: 372px; border: 11px solid #17181c; border-radius: 44px; background: #fff; overflow: hidden; box-shadow: 0 18px 50px rgba(20,17,15,.22); }
+  .screen { height: 720px; overflow-y: auto; position: relative; scrollbar-width: none; }
+  .screen::-webkit-scrollbar { display: none; }
+  .statusbar { display: flex; justify-content: space-between; padding: 10px 22px 4px; font-size: 12px; font-weight: 600; }
+  .apptop { display: flex; justify-content: space-between; align-items: center; padding: 6px 16px 10px; }
+  .apptop .wordmark { font-size: 19px; }
+  .apptop span.i { color: var(--muted); font-size: 12.5px; }
+  .appbody { padding: 0 0 12px; }
+  .appbody h4 { margin: 18px 16px 8px; font-size: 14px; }
+  .mini { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 16px; }
+  .tabbar { position: sticky; bottom: 0; display: grid; grid-template-columns: repeat(4, 1fr); background: #fff; border-top: 1px solid var(--line); text-align: center; font-size: 11.5px; color: var(--muted); padding: 10px 0 14px; }
+  .tabbar b { color: var(--ink); font-weight: 600; }
+
+  /* ---------- Campaign drawer ---------- */
+  .drawer { position: fixed; top: 0; right: 0; height: 100%; width: 340px; max-width: 92vw; background: #fff; border-left: 1px solid var(--line); box-shadow: -12px 0 40px rgba(20,17,15,.12); z-index: 30; transform: translateX(105%); transition: transform .25s; display: flex; flex-direction: column; }
+  .drawer.open { transform: none; }
+  .drawer header { display: flex; justify-content: space-between; align-items: center; padding: 16px 18px; border-bottom: 1px solid var(--line); }
+  .drawer header b { font-size: 15px; }
+  .drawer .x { border: 0; background: transparent; font-size: 22px; line-height: 1; cursor: pointer; color: var(--muted); }
+  .drawer .body { padding: 16px 18px 30px; overflow-y: auto; }
+  .drawer .hint { color: var(--muted); font-size: 12.5px; margin: 0 0 14px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+  .chips button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+  .chips button:hover { border-color: var(--ink); }
+  .fld { margin-bottom: 10px; }
+  .fld label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 3px; }
+  .fld input, .fld select { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+  .fld input:focus, .fld select:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px #f1e6c8; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .ver { margin: 18px 0 0; color: var(--muted); opacity: .6; font-size: 11.5px; }
+
+  @media (max-width: 800px) {
+    .head { grid-template-columns: 1fr; text-align: center; }
+    .head .r { justify-content: center; }
+    .cats { grid-template-columns: repeat(2, 1fr); }
+    .trio { grid-template-columns: 1fr; }
+    .getapp { flex-direction: column; text-align: center; }
+  }
+  @media (prefers-reduced-motion: reduce) { .drawer, .slot { transition: none; } }
+</style>
+</head>
+<body>
+
+<div class="demobar">
+  <div class="seg" role="group" aria-label="Vista">
+    <button type="button" id="tabSite" aria-pressed="true">Sitio web</button>
+    <button type="button" id="tabApp" aria-pressed="false">App</button>
+  </div>
+  <span class="note">Los banners son imágenes de Dynamic Media generadas desde una plantilla</span>
+  <span class="sp"></span>
+  <a class="back" href="eph-dynamic-media-playground.html">Ir al playground</a>
+  <button type="button" class="btn" id="editBtn">Editar campaña</button>
+</div>
+
+<!-- ============ SITIO ============ -->
+<div id="siteView">
+  <div class="promo">Hasta 12 mensualidades sin intereses con tu tarjeta</div>
+  <div class="util"><span>Tarjeta</span><span>Servicios</span><span>Mi app</span><span>Seguros</span><span>Gastronomía</span><span>Viajes</span></div>
+  <div class="head">
+    <div class="wordmark">El Palacio de Hierro</div>
+    <div class="search">¿Qué deseas buscar?</div>
+    <div class="r"><span>Iniciar sesión</span><span>Favoritos</span><span>Bolsa</span></div>
+  </div>
+  <nav class="nav"><ul>
+    <li class="on">Ofertas</li><li>Diseñadores</li><li>Mujer</li><li>Hombre</li><li>Niños</li><li>Zapatos</li><li>Joyería y relojes</li><li>Belleza</li><li>Hogar</li><li>Electrónica</li><li>Deportes</li>
+  </ul></nav>
+
+  <main class="wrap">
+    <div class="hero"><img class="slot wide" id="heroImg" alt="Banner principal de la campaña"></div>
+
+    <div class="cats" id="cats"></div>
+
+    <h2 class="sec">Campañas de la semana</h2>
+    <p class="sub">Cada banner usa la misma plantilla con otros productos, fondos y textos.</p>
+    <div class="trio" id="trio"></div>
+
+    <div class="getapp">
+      <div><h3>Descarga la app</h3><p>Ofertas, mensualidades y entregas desde tu celular.</p></div>
+      <button type="button" id="toApp">Ver en la app</button>
+    </div>
+
+    <footer class="mock">Maqueta ilustrativa para demostración. No es el sitio ni la app reales de El Palacio de Hierro.</footer>
+  </main>
+</div>
+
+<!-- ============ APP ============ -->
+<div id="appView" hidden>
+  <div class="appstage">
+    <div class="side">
+      <h2>El mismo banner, en la app</h2>
+      <p>La campaña principal se publica en formato vertical para el celular. Debajo, otras campañas usan el formato cuadrado, todas con la misma plantilla y sin pedir una pieza nueva a diseño.</p>
+      <p>Abre <b>Editar campaña</b>, cambia el descuento o el producto y mira cómo se actualizan el banner principal del sitio y el de la app a la vez.</p>
+    </div>
+    <div class="phone">
+      <div class="screen">
+        <div class="statusbar"><span>9:41</span><span>5G</span></div>
+        <div class="apptop"><span class="wordmark">El Palacio de Hierro</span><span class="i">Buscar</span></div>
+        <div class="appbody">
+          <img class="slot tall" id="appMain" alt="Banner principal en la app">
+          <h4>Para ti</h4>
+          <div class="mini">
+            <img class="slot sq" id="appSq" alt="Banner cuadrado de otra campaña">
+            <img class="slot sq" id="appSq2" alt="Banner cuadrado de otra campaña">
+          </div>
+        </div>
+        <div class="tabbar"><b>Inicio</b><span>Categorías</span><span>Ofertas</span><span>Cuenta</span></div>
+      </div>
+    </div>
+  </div>
+  <footer class="mock wrap">Maqueta ilustrativa para demostración. No es el sitio ni la app reales de El Palacio de Hierro.</footer>
+</div>
+
+<!-- ============ Campaign drawer ============ -->
+<aside class="drawer" id="drawer" aria-label="Editar campaña" aria-hidden="true">
+  <header><b>Editar campaña principal</b><button type="button" class="x" id="closeBtn" aria-label="Cerrar">×</button></header>
+  <div class="body">
+    <p class="hint">Los cambios se aplican al banner principal del sitio y de la app.</p>
+    <div class="chips" id="chips"></div>
+    <div class="fld"><label for="f_headline">Titular</label><input type="text" id="f_headline" autocomplete="off"></div>
+    <div class="fld"><label for="f_categoria">Categoría</label><input type="text" id="f_categoria" autocomplete="off"></div>
+    <div class="two">
+      <div class="fld"><label for="f_descuento">Descuento (%)</label><input type="text" id="f_descuento" autocomplete="off"></div>
+      <div class="fld"><label for="f_mensualidades">Mensualidades</label><input type="text" id="f_mensualidades" autocomplete="off"></div>
+    </div>
+    <div class="fld"><label for="f_cta">Llamada a la acción</label><input type="text" id="f_cta" autocomplete="off"></div>
+    <div class="fld"><label for="f_fecha">Vigencia</label><input type="text" id="f_fecha" autocomplete="off"></div>
+    <div class="two">
+      <div class="fld"><label for="f_producto">Producto</label><select id="f_producto"></select></div>
+      <div class="fld"><label for="f_background">Fondo</label><select id="f_background"></select></div>
+    </div>
+    <p class="ver">Versión 2 dic 2026 · c</p>
+  </div>
+</aside>
+
+<script>
+(function () {
+  'use strict';
+
+  var HOST = 's7d1.scene7.com', CO = 'DenisFlosiDM';
+  var TPL = {
+    sq:   { name: 'EPH-template-1200_1200_template', w: 1200, h: 1200 },
+    wide: { name: 'EPH-template-1200_628_template',  w: 1200, h: 628 },
+    tall: { name: 'EPH-template-960_1200_template',  w: 960,  h: 1200 }
+  };
+  var PRODUCTS = [
+    { id: 'tenis-nb', label: 'Tenis New Balance' },
+    { id: 'tenis-addidas', label: 'Tenis Adidas' },
+    { id: 'bolsa', label: 'Bolsa' },
+    { id: 'blusa-infantil', label: 'Sudadera infantil' }
+  ];
+  var BACKGROUNDS = [
+    { id: 'green', label: 'Verde' }, { id: 'sand', label: 'Arena' }, { id: 'fall', label: 'Otoño' },
+    { id: 'beach', label: 'Playa' }, { id: 'grass', label: 'Pasto' }, { id: 'forest_background', label: 'Bosque' }
+  ];
+
+  var CAMPS = {
+    tenisNB: { name: 'Tenis New Balance', headline: 'Corre hacia tu mejor versión', categoria: 'Calzado deportivo', descuento: '30', mensualidades: '12', cta: 'Compra ahora', fecha: 'Hasta el 15 de diciembre', producto: 'tenis-nb', background: 'green' },
+    bolsa:   { name: 'Bolsa de temporada', headline: 'El accesorio que lo cambia todo', categoria: 'Bolsas', descuento: '25', mensualidades: '6', cta: 'Descubre más', fecha: 'Solo esta semana', producto: 'bolsa', background: 'sand' },
+    infantil:{ name: 'Moda infantil', headline: 'Colores para jugar todo el día', categoria: 'Moda infantil', descuento: '40', mensualidades: '3', cta: 'Ver colección', fecha: 'Hasta agotar existencias', producto: 'blusa-infantil', background: 'fall' },
+    adidas:  { name: 'Tenis Adidas', headline: 'Ligeros desde el primer paso', categoria: 'Calzado deportivo', descuento: '20', mensualidades: '9', cta: 'Compra ahora', fecha: 'Hasta el 31 de diciembre', producto: 'tenis-addidas', background: 'beach' }
+  };
+  var SECONDARY = [CAMPS.bolsa, CAMPS.infantil, CAMPS.adidas];
+  var main = Object.assign({}, CAMPS.tenisNB);
+
+  var $ = function (id) { return document.getElementById(id); };
+  var CB = Date.now(), cbBroken = false;
+
+  /* ---------- URL + image loading ---------- */
+  function enc(v) { return encodeURIComponent(v).replace(/%2F/g, '/'); }
+  function bannerUrl(tk, c) {
+    var t = TPL[tk];
+    var p = [
+      ['$background', CO + '/' + c.background], ['$descuento', c.descuento], ['$mensualidades', c.mensualidades],
+      ['$cta', c.cta], ['$fecha', c.fecha], ['$categoria', c.categoria], ['$headline', c.headline],
+      ['$producto', CO + '/' + c.producto], ['wid', t.w], ['hei', t.h], ['qlt', 70], ['fit', 'constrain'], ['fmt', 'webp-alpha']
+    ];
+    if (!cbBroken) p.push(['cb', CB]);
+    return 'https://' + HOST + '/is/template/' + CO + '/' + t.name + '?' + p.map(function (x) { return x[0] + '=' + enc(String(x[1])); }).join('&');
+  }
+  function load(img, tk, c) {
+    var tried = false;
+    img.classList.add('loading');
+    img.onload = function () { img.classList.remove('loading'); };
+    img.onerror = function () {
+      if (!tried && !cbBroken) { tried = true; cbBroken = true; img.src = bannerUrl(tk, c); return; }
+      img.classList.remove('loading');
+    };
+    img.src = bannerUrl(tk, c);
+  }
+  function thumb(id) {
+    return 'https://' + HOST + '/is/image/' + CO + '/' + id + '?wid=360&hei=360&fit=constrain&fmt=webp-alpha&qlt=70';
+  }
+
+  /* ---------- Static pieces ---------- */
+  function buildStatic() {
+    var cats = [
+      { n: 'Calzado', id: 'tenis-nb' }, { n: 'Bolsas', id: 'bolsa' },
+      { n: 'Moda infantil', id: 'blusa-infantil' }, { n: 'Deportes', id: 'tenis-addidas' }
+    ];
+    $('cats').innerHTML = cats.map(function (c) {
+      return '<div class="cat"><div class="t"><img alt="" loading="lazy" src="' + thumb(c.id) + '"></div>' + c.n + '</div>';
+    }).join('');
+
+    var trio = $('trio'); trio.innerHTML = '';
+    SECONDARY.forEach(function (c) {
+      var fig = document.createElement('figure');
+      var img = document.createElement('img'); img.className = 'slot sq'; img.alt = 'Banner ' + c.categoria;
+      var cap = document.createElement('figcaption');
+      cap.innerHTML = c.categoria + '<span>Hasta ' + c.descuento + '% de descuento</span>';
+      fig.appendChild(img); fig.appendChild(cap); trio.appendChild(fig);
+      load(img, 'sq', c);
+    });
+    load($('appSq'), 'sq', CAMPS.infantil);
+    load($('appSq2'), 'sq', CAMPS.bolsa);
+  }
+
+  function updateMain() {
+    load($('heroImg'), 'wide', main);
+    load($('appMain'), 'tall', main);
+  }
+
+  /* ---------- Drawer ---------- */
+  var FIELDS = ['headline', 'categoria', 'descuento', 'mensualidades', 'cta', 'fecha'];
+  var deb;
+  function syncFields() {
+    FIELDS.forEach(function (f) { $('f_' + f).value = main[f]; });
+    $('f_producto').value = main.producto; $('f_background').value = main.background;
+  }
+  function buildDrawer() {
+    $('f_producto').innerHTML = PRODUCTS.map(function (p) { return '<option value="' + p.id + '">' + p.label + '</option>'; }).join('');
+    $('f_background').innerHTML = BACKGROUNDS.map(function (b) { return '<option value="' + b.id + '">' + b.label + '</option>'; }).join('');
+    var chips = $('chips'); chips.innerHTML = '';
+    ['tenisNB', 'bolsa', 'infantil', 'adidas'].forEach(function (k) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = CAMPS[k].name;
+      b.addEventListener('click', function () { main = Object.assign({}, CAMPS[k]); syncFields(); updateMain(); });
+      chips.appendChild(b);
+    });
+    FIELDS.forEach(function (f) {
+      $('f_' + f).addEventListener('input', function (e) {
+        main[f] = e.target.value; clearTimeout(deb); deb = setTimeout(updateMain, 300);
+      });
+    });
+    ['producto', 'background'].forEach(function (f) {
+      $('f_' + f).addEventListener('change', function (e) { main[f] = e.target.value; updateMain(); });
+    });
+    syncFields();
+  }
+  function toggleDrawer(open) {
+    $('drawer').classList.toggle('open', open);
+    $('drawer').setAttribute('aria-hidden', String(!open));
+  }
+  $('editBtn').addEventListener('click', function () { toggleDrawer(!$('drawer').classList.contains('open')); });
+  $('closeBtn').addEventListener('click', function () { toggleDrawer(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') toggleDrawer(false); });
+
+  /* ---------- Views ---------- */
+  function show(view) {
+    var app = view === 'app';
+    $('siteView').hidden = app; $('appView').hidden = !app;
+    $('tabSite').setAttribute('aria-pressed', String(!app));
+    $('tabApp').setAttribute('aria-pressed', String(app));
+    window.scrollTo(0, 0);
+  }
+  $('tabSite').addEventListener('click', function () { show('site'); });
+  $('tabApp').addEventListener('click', function () { show('app'); });
+  $('toApp').addEventListener('click', function () { show('app'); });
+
+  /* ---------- Init ---------- */
+  buildStatic();
+  buildDrawer();
+  updateMain();
+})();
+</script>
+</body>
+</html>
