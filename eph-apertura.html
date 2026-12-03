@@ -34,8 +34,9 @@
          max-height: 60px; overflow: hidden; transition: opacity .4s, max-height .7s, padding .7s, margin .7s; }
   .go:hover { background: #000; }
   .page.start .go { opacity: 0; max-height: 0; padding-top: 0; padding-bottom: 0; margin-top: -3.4vh; pointer-events: none; }
-  .pg { position: fixed; left: 16px; bottom: 9px; z-index: 200; font-size: 12px; color: var(--muted); opacity: .6; text-decoration: none; }
-  .pg:hover, .pg:focus-visible { opacity: 1; text-decoration: underline; }
+  .pg { position: fixed; right: 20px; top: 18px; z-index: 200; font-size: 14px; color: var(--ink); opacity: .8; text-decoration: none;
+        border: 1px solid #d9cfb4; background: rgba(255,255,255,.6); padding: 7px 14px; border-radius: 999px; }
+  .pg:hover, .pg:focus-visible { opacity: 1; background: #fff; border-color: var(--ink); }
   .ver { position: fixed; right: 14px; bottom: 8px; z-index: 200; font-size: 11px; color: var(--muted); opacity: .55; }
 
   /* ---------- Banner pile ---------- */
@@ -73,7 +74,7 @@
   <section class="stage" id="stage" aria-hidden="true"></section>
 </div>
 <a class="pg" href="eph-dynamic-media-playground.html">Ir al playground →</a>
-<span class="ver">Versión 3 dic 2026 · d</span>
+<span class="ver">Versión 3 dic 2026 · e</span>
 
 <script>
 (function () {
