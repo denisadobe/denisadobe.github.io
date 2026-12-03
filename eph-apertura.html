@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EPH · Contenido a escala</title>
+<style>
+  :root {
+    --ink: #17140f;
+    --muted: #5f594f;
+    --cream: #fbf6ea;
+    --yellow-soft: #f7e08c;
+    --serif: Georgia, "Times New Roman", serif;
+    --sans: "Avenir Next", "Helvetica Neue", "Segoe UI", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: var(--sans); color: var(--ink); background: var(--cream);
+    background-image: radial-gradient(1200px 600px at 50% 0%, #fffaf0 0%, rgba(255,250,240,0) 70%);
+    overflow: hidden;
+  }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+  .page { display: flex; flex-direction: column; height: 100vh; }
+
+  /* ---------- Title + button ---------- */
+  .top { position: relative; z-index: 5; text-align: center; padding: 4vh 5vw; display: flex; flex-direction: column; align-items: center; gap: 3.4vh;
+         transform: translateY(calc(50vh - 50%)); transition: transform 1s cubic-bezier(.2,.8,.2,1); }
+  .page.start .top { transform: none; padding-bottom: 2vh; }
+  h1 { font-family: var(--serif); font-style: italic; font-weight: 400; margin: 0; line-height: 1.08; letter-spacing: -.015em; font-size: clamp(26px, 4.6vw, 72px); white-space: nowrap; }
+  h1 mark { background: linear-gradient(transparent 62%, var(--yellow-soft) 62%, var(--yellow-soft) 92%, transparent 92%); color: inherit; padding: 0 .08em; }
+  .go { display: inline-flex; align-items: center; gap: 10px; background: var(--ink); color: #fff; border: 0; cursor: pointer; padding: 14px 30px; border-radius: 999px; font: inherit; font-size: 16px;
+         max-height: 60px; overflow: hidden; transition: opacity .4s, max-height .7s, padding .7s, margin .7s; }
+  .go:hover { background: #000; }
+  .page.start .go { opacity: 0; max-height: 0; padding-top: 0; padding-bottom: 0; margin-top: -3.4vh; pointer-events: none; }
+  .pg { position: fixed; left: 16px; bottom: 9px; z-index: 200; font-size: 12px; color: var(--muted); opacity: .6; text-decoration: none; }
+  .pg:hover, .pg:focus-visible { opacity: 1; text-decoration: underline; }
+  .ver { position: fixed; right: 14px; bottom: 8px; z-index: 200; font-size: 11px; color: var(--muted); opacity: .55; }
+
+  /* ---------- Banner pile ---------- */
+  .stage { position: relative; z-index: 0; flex: 1; min-height: 0; overflow: hidden; }
+  .stage::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 16%; z-index: 100; pointer-events: none;
+                   background: linear-gradient(var(--cream), rgba(251,246,234,0)); }
+  .b { position: absolute; display: block; height: auto; background: #efe7d2; opacity: 0;
+       translate: -50% -50%; box-shadow: 0 12px 34px rgba(60,40,0,.22); transform: rotate(var(--r)); }
+  .b.sq   { width: 21vh; aspect-ratio: 1 / 1; }
+  .b.wide { width: 34vh; aspect-ratio: 1200 / 628; }
+  .b.tall { width: 19vh; aspect-ratio: 960 / 1200; }
+  .b.in { opacity: 1; animation: pop .7s cubic-bezier(.2,.8,.2,1) both, drift var(--d) ease-in-out .7s infinite; }
+  @keyframes pop {
+    from { opacity: 0; transform: translateY(22px) scale(.88) rotate(var(--r)); }
+    to   { opacity: 1; transform: translateY(0) scale(1) rotate(var(--r)); }
+  }
+  @keyframes drift {
+    0%, 100% { transform: translate(0, 0) rotate(var(--r)); }
+    50% { transform: translate(var(--dx), var(--dy)) rotate(calc(var(--r) + 1.4deg)); }
+  }
+  @media (prefers-reduced-motion: reduce) { .b.in { animation: none; opacity: 1; } .top { transition: none; } }
+
+  @media (max-width: 700px) {
+    h1 { white-space: normal; }
+    .b.sq { width: 17vh; } .b.wide { width: 27vh; } .b.tall { width: 15vh; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <h1>Crear una vez, <mark>adaptar a escala</mark></h1>
+    <button type="button" class="go" id="go"><span id="goLabel">Comenzar</span> <span aria-hidden="true">→</span></button>
+  </header>
+  <section class="stage" id="stage" aria-hidden="true"></section>
+</div>
+<a class="pg" href="eph-dynamic-media-playground.html">Ir al playground →</a>
+<span class="ver">Versión 3 dic 2026 · d</span>
+
+<script>
+(function () {
+  'use strict';
+
+  var HOST = 's7d1.scene7.com', CO = 'DenisFlosiDM';
+  var TPL = {
+    sq:   { name: 'EPH-template-1200_1200_template', w: 1200, h: 1200 },
+    wide: { name: 'EPH-template-1200_628_template',  w: 1200, h: 628 },
+    tall: { name: 'EPH-template-960_1200_template',  w: 960,  h: 1200 }
+  };
+  var N = 32;                        // banners in the pile
+  var CONCURRENCY = 6;               // requests in flight at the same time
+  var REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var SPREAD = REDUCED ? 0 : 3500;   // ms over which the whole pile is revealed
+  var FRESH = /[?&]fresh=1/.test(location.search);   // add &cb=... to skip cached renders
+  var CB = Date.now();
+
+  var P = [
+    { id: 'tenis-nb',       h: ['TU MEJOR CARRERA', 'CORRE SIN LÍMITES', 'ENERGÍA EN CADA PASO'],       c: ['CALZADO DEPORTIVO', 'RUNNING Y TRAINING'] },
+    { id: 'tenis-addidas',  h: ['LIGEROS DESDE HOY', 'PASO LIGERO', 'MUÉVETE LIBRE'],                    c: ['CALZADO RUNNING', 'TENIS DE TEMPORADA'] },
+    { id: 'bolsa',          h: ['EL ACCESORIO PERFECTO', 'ESTILO QUE SE LLEVA', 'DETALLES QUE BRILLAN'], c: ['BOLSAS DE TEMPORADA', 'ACCESORIOS DE LUJO'] },
+    { id: 'blusa-infantil', h: ['COLORES PARA JUGAR', 'MODA EN MOVIMIENTO', 'GRANDES LOOKS'],            c: ['MODA INFANTIL', 'ROPA PARA NIÑOS'] }
+  ];
+  var BG = ['green', 'sand', 'fall', 'beach', 'grass', 'forest_background'];
+  var FM = ['sq', 'wide', 'tall'];
+  var DESC = [10, 15, 20, 25, 30, 35, 40, 50];
+  var MENS = [3, 6, 9, 12, 18];
+  var FECHA = ['Hasta el 15 de diciembre', 'Solo esta semana', 'Hasta el 31 de diciembre', 'Este fin de semana', 'Hasta agotar existencias'];
+  var CTA = ['COMPRA AHORA', 'DESCUBRE MÁS', 'VER COLECCIÓN'];
+
+  function enc(v) { return encodeURIComponent(v).replace(/%2F/g, '/'); }
+  function urlFor(it) {
+    var t = TPL[it.fm];
+    var p = [
+      ['$background', CO + '/' + it.bg], ['$descuento', it.d], ['$mensualidades', it.m], ['$cta', it.cta],
+      ['$fecha', it.f], ['$categoria', it.c], ['$headline', it.h], ['$producto', CO + '/' + it.p],
+      ['wid', t.w], ['hei', t.h], ['qlt', 70], ['fit', 'constrain'], ['fmt', 'webp-alpha']
+    ];
+    if (FRESH) p.push(['cb', CB]);
+    return 'https://' + HOST + '/is/template/' + CO + '/' + t.name + '?' + p.map(function (x) { return x[0] + '=' + enc(String(x[1])); }).join('&');
+  }
+
+  // Stable pseudo-random numbers so the pile looks the same every time
+  function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  var rand = rng(20261203);
+  function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rand() * (i + 1)); var x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
+
+  // Build the list of banner variations (same template, different variables)
+  var items = [];
+  for (var i = 0; i < N; i++) {
+    var prod = P[i % P.length];
+    items.push({
+      p: prod.id,
+      fm: FM[(i + Math.floor(i / 4)) % 3],
+      bg: BG[(i * 5 + (i >> 2)) % BG.length],
+      h: prod.h[(i >> 2) % prod.h.length],
+      c: prod.c[(i >> 1) % prod.c.length],
+      d: DESC[(i * 3) % DESC.length],
+      m: MENS[(i * 2) % MENS.length],
+      f: FECHA[i % FECHA.length],
+      cta: CTA[i % CTA.length]
+    });
+  }
+
+  // Place centres on a jittered grid so the pile covers the whole stage, with overlaps
+  var COLS = 8, ROWS = 4;
+  var cells = [];
+  for (var r = 0; r < ROWS; r++) for (var c = 0; c < COLS; c++) cells.push([c, r]);
+  shuffle(cells);
+  var zOrder = shuffle(items.map(function (_, k) { return k; }));
+
+  var stage = document.getElementById('stage');
+  var imgs = items.map(function (it, k) {
+    var cell = cells[k % cells.length];
+    var el = document.createElement('img');
+    el.className = 'b ' + it.fm;
+    el.alt = '';
+    el.decoding = 'async';
+    el.style.left = ((cell[0] + 0.5) / COLS * 100 + (rand() - 0.5) * 9).toFixed(1) + '%';
+    el.style.top = ((cell[1] + 0.5) / ROWS * 100 + (rand() - 0.5) * 14).toFixed(1) + '%';
+    el.style.zIndex = String(zOrder[k]);
+    el.style.setProperty('--r', ((rand() - 0.5) * 20).toFixed(1) + 'deg');
+    el.style.setProperty('--dx', ((rand() - 0.5) * 14).toFixed(1) + 'px');
+    el.style.setProperty('--dy', ((rand() - 0.5) * 14).toFixed(1) + 'px');
+    el.style.setProperty('--d', (7 + rand() * 6).toFixed(1) + 's');
+    stage.appendChild(el);
+    return el;
+  });
+
+  // Each banner is revealed at its own time (spread over SPREAD ms) once it has loaded.
+  // Cached images show on schedule; slow first renders show as soon as they arrive.
+  var t0 = 0, started = false;
+  var START_DELAY = REDUCED ? 0 : 500;   // let the title slide up first
+  var ready = [], shown = [];
+  function due(k) { return START_DELAY + (items.length > 1 ? k * SPREAD / (items.length - 1) : 0); }
+  function reveal(k) {
+    if (!started || shown[k] || !ready[k]) return;
+    shown[k] = true;
+    imgs[k].classList.add('in');
+  }
+
+  // The images load quietly in the background (invisible) so the reveal is smooth;
+  // nothing is shown until the presenter clicks the button.
+  var goBtn = document.getElementById('go'), goLabel = document.getElementById('goLabel');
+  goBtn.addEventListener('click', function () {
+    if (started) return;
+    started = true; t0 = performance.now();
+    goBtn.disabled = true;
+    document.querySelector('.page').classList.add('start');
+    imgs.forEach(function (_, k) { setTimeout(function () { reveal(k); }, due(k)); });
+  });
+
+  // Load a few at a time, in reveal order
+  var next = 0;
+  function pump() {
+    if (next >= items.length) return;
+    var k = next++;
+    var el = imgs[k];
+    el.onload = function () {
+      ready[k] = true;
+      if (started && performance.now() - t0 >= due(k)) reveal(k);
+      pump();
+    };
+    el.onerror = function () { el.remove(); pump(); };
+    el.src = urlFor(items[k]);
+  }
+  for (var w = 0; w < CONCURRENCY; w++) pump();
+})();
+</script>
+</body>
+</html>
